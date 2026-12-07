@@ -91,6 +91,8 @@ export interface AttemptRepository {
     id: number; startedAt: string; finishedAt: string | null; outcome: string | null; submitClicked: boolean; screenshotPath: string | null; error: string | null; formSnapshot: unknown;
   }>;
   hasSubmitClick(applicationId: number): boolean;
+  screenshotPath(attemptId: number): string | null;
+  recentFailures(limit?: number): Array<{ id: number; applicationId: number; startedAt: string; outcome: string | null; error: string | null }>;
 }
 
 export interface HumanAction {
@@ -138,7 +140,8 @@ export interface NotificationRepository {
 
 export type CommandType =
   | "run_discovery" | "run_matching" | "prepare_application" | "submit_application"
-  | "verify_application" | "capture_job" | "open_login_session" | "daily_summary" | "check_email";
+  | "verify_application" | "capture_job" | "open_login_session" | "daily_summary" | "check_email"
+  | "parse_resume" | "clear_browser_session";
 
 export interface Command { id: number; type: CommandType; payload: Record<string, unknown>; status: string; result: string | null; createdAt: string }
 

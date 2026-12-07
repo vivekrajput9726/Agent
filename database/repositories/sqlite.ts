@@ -290,6 +290,15 @@ class SqliteAttemptRepository implements AttemptRepository {
       formSnapshot: parse(r.form_snapshot_json, null),
     }));
   }
+  screenshotPath(attemptId: number) {
+    const r = this.db.prepare("SELECT screenshot_path FROM application_attempts WHERE id = ?").get(attemptId) as Row | undefined;
+    return (r?.screenshot_path as string) ?? null;
+  }
+  recentFailures(limit = 50) {
+    return (this.db.prepare("SELECT id, application_id, started_at, outcome, error FROM application_attempts WHERE error IS NOT NULL OR outcome IN ('failed','aborted','unverified') ORDER BY id DESC LIMIT ?").all(limit) as Row[]).map((r) => ({
+      id: r.id as number, applicationId: r.application_id as number, startedAt: r.started_at as string, outcome: (r.outcome as string) ?? null, error: (r.error as string) ?? null,
+    }));
+  }
   hasSubmitClick(applicationId: number) {
     return !!this.db.prepare("SELECT 1 FROM application_attempts WHERE application_id = ? AND submit_clicked = 1 LIMIT 1").get(applicationId);
   }

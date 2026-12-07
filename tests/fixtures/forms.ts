@@ -24,3 +24,8 @@ ${jobHeader}
 export const captchaPage = `<!doctype html><html><body>${jobHeader}<div class="g-recaptcha" data-sitekey="x" style="width:300px;height:80px">captcha</div><p>Please verify you are a human</p></body></html>`;
 export const closedPage = `<!doctype html><html><body><h1>Frontend Engineer</h1><p>Acme Software</p><p>This job is no longer accepting applications.</p></body></html>`;
 export const otherJobPage = `<!doctype html><html><body><h1>Senior Data Scientist</h1><p>Globex Corp</p><form><input type="file"><input name="a"><input name="b"></form></body></html>`;
+
+export const thankYouPage = `<!doctype html><html><body><h1>Thank you for applying!</h1><p>Your application has been received. Application ID: GH-48213.</p></body></html>`;
+export const silentPage = `<!doctype html><html><body><h1>Acme Software careers</h1><p>Explore our open roles.</p></body></html>`;
+/** Form whose submit shows a validation error instead of submitting. */
+export const erroringForm = greenhouseLikeForm().replace('<form id="application_form" action="/submit" method="post">', '<form id="application_form" onsubmit="event.preventDefault(); document.getElementById(\'err\').textContent=\'Please enter a valid phone number\'; document.getElementById(\'phone\').setAttribute(\'aria-invalid\',\'true\');"><div id="err" class="error" role="alert"></div>');

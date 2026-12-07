@@ -23,8 +23,9 @@ export class ImapMailboxReader implements MailboxReader {
       const lock = await client.getMailboxLock(this.cfg.mailbox, { readOnly: true });
       try {
         const uids = new Set<number>();
-        for (const from of fromFilter) {
-          const found = await client.search({ since, from }, { uid: true });
+        const queries = fromFilter.length ? fromFilter.map((from) => ({ since, from })) : [{ since }];
+        for (const q of queries) {
+          const found = await client.search(q, { uid: true });
           if (Array.isArray(found)) found.forEach((u) => uids.add(u));
         }
         if (uids.size === 0) return out;

@@ -12,6 +12,7 @@ export default async function MonitorPage() {
   const failures = r.attempts.recentFailures(20);
   const logs = r.agentLogs.recentLogs(150);
   const commands = r.commands.recent(15);
+  const audit = r.audit.recent(100);
   const levelTone: Record<string, string> = { error: "text-rose-700", warn: "text-amber-700", info: "text-slate-700", debug: "text-slate-400" };
   return (
     <>
@@ -78,6 +79,27 @@ export default async function MonitorPage() {
               </div>
             ))}
           </div>
+        </Section>
+      </div>
+      <div className="mt-6">
+        <Section title="Audit trail">
+          {audit.length === 0 ? <Empty>No recorded actions yet.</Empty> : (
+            <div className="max-h-[24rem] overflow-auto">
+              <table className="w-full">
+                <thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Action</th><th className="th">Target</th></tr></thead>
+                <tbody>
+                  {audit.map((a) => (
+                    <tr key={a.id} className="border-t border-slate-100">
+                      <td className="td whitespace-nowrap text-slate-500">{formatDate(a.createdAt, true)}</td>
+                      <td className="td">{a.actor}</td>
+                      <td className="td font-mono text-xs">{a.action}</td>
+                      <td className="td text-slate-500">{a.target ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Section>
       </div>
     </>

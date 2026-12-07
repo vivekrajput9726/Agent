@@ -24,7 +24,7 @@ export class ResumeService {
 
   /** Store a new original resume, extract its text and make it the active source of truth. */
   async uploadOriginal(candidateId: number, fileName: string, data: Buffer): Promise<UploadResult> {
-    if (data.length > 10 * 1024 * 1024) throw new AgentError("resume_too_large", "Resume file is larger than 10 MB.");
+    if (data.length > 5 * 1024 * 1024) throw new AgentError("resume_too_large", "Resume file is larger than 5 MB.");
     const mime = detectMime(fileName, data);
     const text = await extractResumeText(data, mime);
     if (text.length < 200) {

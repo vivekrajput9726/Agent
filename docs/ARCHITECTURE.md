@@ -74,3 +74,25 @@ config/         Environment schema
 tests/          Vitest unit + integration tests, fixtures
 scripts/        Worker entry point, key generation, CLI helpers
 ```
+
+## Security model
+
+- **One trusted user, one machine.** The dashboard is protected by `DASHBOARD_PASSWORD` (signed HMAC
+  cookie, httpOnly, SameSite=Strict, 7 days; 5 failed logins lock sign-in for 15 minutes). `proxy.ts` is
+  only an optimistic redirect. Every page, server action and file route re-verifies the session.
+- **Least privilege between processes.** The dashboard never runs agents or opens browsers. It validates
+  input with zod and enqueues a `command`. The worker is the only process that holds Claude credentials,
+  IMAP/SMTP credentials and browser profiles.
+- **Least privilege between agents.** Each agent declares the repositories and services it needs, and
+  `BaseAgent` hands it a frozen context with only those. The submission agent is the only one with a
+  path to click Submit, and it re-checks every policy gate first. Those gates are: profile confirmed,
+  platform permits automation, autonomous switch or explicit approval, score, no open human actions, no
+  previous submit click, no similar submission, salary floor, daily limit and tailored resume.
+- **Model output is data.** Claude gets no tools. Every response is parsed against a zod schema, and resume
+  facts are fact-checked against the original text before use.
+- **Secrets and PII.** Secrets come only from the environment. Exported browser sessions are encrypted
+  with AES-256-GCM. Files are 0600 in 0700 directories under `DATA_DIR`. Logs redact contact details and
+  credentials. Errors shown in the UI strip keys, tokens and filesystem paths. The audit log records every
+  user action and every submission.
+- **Headers.** CSP (no third-party origins, `frame-ancestors 'none'`), X-Frame-Options DENY, nosniff,
+  no-referrer, a restrictive Permissions-Policy, and HSTS in production.

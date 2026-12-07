@@ -46,12 +46,33 @@ export async function requireAuth(): Promise<void> {
   if (!(await isAuthenticated())) redirect("/login");
 }
 
-export async function login(password: string): Promise<boolean> {
+/** Brute-force protection: after MAX_FAILURES wrong passwords within the window, refuse all logins until it passes. */
+const MAX_FAILURES = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+let failures: number[] = [];
+
+export function loginLockedUntil(now = Date.now()): number | null {
+  failures = failures.filter((t) => now - t < WINDOW_MS);
+  return failures.length >= MAX_FAILURES ? failures[0] + WINDOW_MS : null;
+}
+
+export function resetLoginThrottleForTests(): void {
+  failures = [];
+}
+
+export type LoginResult = "ok" | "wrong" | "locked";
+
+export async function login(password: string): Promise<LoginResult> {
   const env = getEnv();
-  if (!env.DASHBOARD_PASSWORD || !safeEqual(password, env.DASHBOARD_PASSWORD)) return false;
+  if (loginLockedUntil()) return "locked";
+  if (!env.DASHBOARD_PASSWORD || !safeEqual(password, env.DASHBOARD_PASSWORD)) {
+    failures.push(Date.now());
+    return "wrong";
+  }
+  failures = [];
   const exp = Math.floor(Date.now() / 1000) + TTL_SECONDS;
   (await cookies()).set(SESSION_COOKIE, signSession(exp), { httpOnly: true, sameSite: "strict", secure: env.NODE_ENV === "production", path: "/", maxAge: TTL_SECONDS });
-  return true;
+  return "ok";
 }
 
 export async function logout(): Promise<void> {

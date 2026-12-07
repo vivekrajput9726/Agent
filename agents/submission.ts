@@ -48,6 +48,7 @@ export class ApplicationSubmissionAgent extends BaseAgent<SubmissionInput, Submi
     const flow = FLOWS[app.platform];
     const blocked: string[] = [];
 
+    if (!profile.confirmedByCandidateAt) blocked.push("your profile is not confirmed yet; review it under Candidate Profile");
     if (flow.submitMode !== "auto_allowed") blocked.push(`${app.platform} does not permit automated submission; you submit it yourself`);
     if (!input.approvedByUser) {
       if (!settings.applications.autonomousSubmission) blocked.push("autonomous submission is turned off in Settings");

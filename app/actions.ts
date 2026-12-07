@@ -265,10 +265,13 @@ export async function captureOpenJob() {
   revalidatePath("/jobs");
 }
 
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+
 export async function uploadResume(formData: FormData) {
   await requireAuth();
   const file = formData.get("resume");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Choose a PDF or DOCX file");
+  if (!(file instanceof File) || file.size === 0) redirect("/resumes?error=Choose%20a%20PDF%20or%20DOCX%20file");
+  if (file.size > MAX_RESUME_BYTES) redirect("/resumes?error=Resume%20must%20be%20under%205%20MB");
   const env = getEnv();
   const r = repos();
   try {

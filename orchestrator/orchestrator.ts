@@ -10,6 +10,7 @@ import type { Command, Repositories } from "@/database/repositories/types";
 import { preparedSessions } from "@/automation/sessions";
 import { captureJobFromPage } from "@/automation/capture";
 import { childLogger } from "@/utils/logger";
+import { proposeProfileFromResume, ResumeService } from "@/services/resume/resumeService";
 import { safeErrorMessage } from "@/utils/errors";
 
 const log = childLogger("orchestrator");
@@ -175,6 +176,21 @@ export class JobApplicationOrchestrator {
         const page = await this.services.browser.newPage(profile);
         await page.goto(url).catch(() => undefined);
         return `Opened ${profile} browser. Log in or open the job page by hand.`;
+      }
+      case "parse_resume": {
+        const versionId = Number(cmd.payload.versionId);
+        const svc = new ResumeService(this.repos, this.services.files);
+        const { content, issues } = await svc.structureOriginal(versionId, this.services.llm);
+        const proposal = proposeProfileFromResume(this.repos.profiles.get(), content);
+        this.repos.profiles.save(proposal);
+        this.repos.humanActions.open({ applicationId: null, type: "uncertain_profile_data", message: "Review the profile built from your resume and confirm it on the Profile page.", details: { droppedItems: issues.length } });
+        return `Profile proposal saved; ${issues.length} ungrounded item(s) dropped`;
+      }
+      case "clear_browser_session": {
+        const profile = String(cmd.payload.profile ?? "");
+        await this.services.browser.clearSession(profile);
+        this.repos.audit.record("user", "browser.clear_session", profile);
+        return `Cleared ${profile}`;
       }
       default:
         throw new Error(`Unknown command ${cmd.type}`);

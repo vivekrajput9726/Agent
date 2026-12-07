@@ -46,6 +46,10 @@ export class BrowserManager {
       timezoneId: "Asia/Kolkata",
       // A normal browser. No stealth plugins, no fingerprint spoofing, no automation-flag hiding.
     });
+    // tsx/esbuild (used to run the worker) compiles named functions with a `__name(fn, "name")` helper.
+    // Functions we pass to page.evaluate carry those calls into the page, where the helper doesn't exist.
+    // Define it as a no-op in every page. It only labels functions; it changes nothing on the site.
+    await ctx.addInitScript({ content: "globalThis.__name = globalThis.__name || ((fn) => fn);" });
     ctx.on("close", () => this.contexts.delete(profile));
     this.contexts.set(profile, ctx);
     log.info({ profile }, "browser context opened");

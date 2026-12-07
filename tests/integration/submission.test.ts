@@ -39,6 +39,7 @@ async function prepared(pathname: string, opts: { auto?: boolean; score?: number
   const files = new FileStore(fs.mkdtempSync(path.join(os.tmpdir(), "ja-sub-")));
   const profile = proposeProfileFromResume(SEED_PROFILE, SAMPLE_RESUME);
   profile.sensitive = { ...profile.sensitive, noticePeriodDays: 0, willingToRelocate: true };
+  profile.confirmedByCandidateAt = new Date().toISOString();
   repos.profiles.save(profile);
   if (opts.auto !== false) enableAuto(repos);
   const ins = repos.applications.insertDiscovered(1, makeJob({ url: `${srv.base}${pathname}`, applyUrl: null, companyName: "Acme Software", title: "Frontend Engineer", externalJobId: pathname }));
@@ -65,6 +66,16 @@ describe("submission policy gates (no browser)", () => {
     const li = repos.applications.insertDiscovered(1, makeJob({ platform: "linkedin", externalJobId: "9", url: "https://www.linkedin.com/jobs/view/999999999", title: "React Dev" }));
     if (!li.inserted) throw new Error();
     expect(ApplicationSubmissionAgent.gates({ applicationId: li.id, approvedByUser: true }, { repos }).join()).toMatch(/does not permit automated submission/);
+  });
+
+  it("never submits before the candidate confirms their profile, even when approved", () => {
+    const { repos } = memoryRepos();
+    const ins = repos.applications.insertDiscovered(1, makeJob());
+    if (!ins.inserted) throw new Error();
+    expect(repos.profiles.get().confirmedByCandidateAt).toBeFalsy();
+    expect(ApplicationSubmissionAgent.gates({ applicationId: ins.id, approvedByUser: true }, { repos }).join()).toMatch(/profile is not confirmed/);
+    repos.profiles.save({ ...repos.profiles.get(), confirmedByCandidateAt: new Date().toISOString() });
+    expect(ApplicationSubmissionAgent.gates({ applicationId: ins.id, approvedByUser: true }, { repos }).join()).not.toMatch(/profile is not confirmed/);
   });
   it("computes IST day start", () => {
     expect(startOfTodayIST(new Date("2026-12-07T02:00:00Z"))).toBe("2026-12-06T18:30:00.000Z");

@@ -50,5 +50,5 @@ export class FileStore {
 }
 
 export function safeFileName(s: string): string {
-  return s.replace(/[^a-z0-9._-]+/gi, "_").replace(/_+/g, "_").slice(0, 80);
+  return s.replace(/[^a-z0-9._-]+/gi, "_").replace(/\.{2,}/g, "_").replace(/_+/g, "_").replace(/^[._]+/, "").slice(0, 80) || "file";
 }

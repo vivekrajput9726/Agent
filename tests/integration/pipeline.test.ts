@@ -37,6 +37,7 @@ describe.skipIf(!chromePath())("end-to-end pipeline (real Chromium, local ATS fi
     const profile = proposeProfileFromResume(SEED_PROFILE, SAMPLE_RESUME);
     profile.totalExperienceYears = 3;
     profile.sensitive = { ...profile.sensitive, noticePeriodDays: 0, willingToRelocate: true };
+    profile.confirmedByCandidateAt = new Date().toISOString();
     repos.profiles.save(profile);
     const pdf = await renderResumePdf(SAMPLE_RESUME);
     const stored = files.write("resumes/original/o.pdf", pdf);

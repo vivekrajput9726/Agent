@@ -63,7 +63,10 @@ export class JobApplicationOrchestrator {
       }
 
       // Only "auto_apply" jobs flow on automatically; 70-79 wait for the user to approve.
-      const queue = this.repos.applications.list({ statuses: ["Shortlisted", "Resume Prepared"], orderBy: "score", limit: 100 })
+      // Nothing is prepared or submitted on its own until the candidate has confirmed their profile.
+      const confirmed = !!this.repos.profiles.get().confirmedByCandidateAt;
+      if (!confirmed) log.info("profile not confirmed; skipping automatic applications");
+      const queue = !confirmed ? [] : this.repos.applications.list({ statuses: ["Shortlisted", "Resume Prepared"], orderBy: "score", limit: 100 })
         .filter((a) => a.matchDecision === "auto_apply");
       for (const app of queue) {
         const r = await this.applyOne(app.id, trigger, false);

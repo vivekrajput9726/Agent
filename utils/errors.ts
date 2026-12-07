@@ -32,5 +32,7 @@ export function safeErrorMessage(err: unknown): string {
     .replace(/(sk-ant-[a-z0-9-_]+)/gi, "[redacted-key]")
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/g, "$1[redacted]")
     .replace(/(password|token|secret)=([^&\s]+)/gi, "$1=[redacted]")
+    // Absolute filesystem paths reveal usernames and layout; keep only the file name.
+    .replace(/(?<![\w:/.])(?:[A-Za-z]:\\|\/)(?:[\w.@-]+[\\/])+([\w.@-]+)/g, "…/$1")
     .slice(0, 1000);
 }

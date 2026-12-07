@@ -56,6 +56,14 @@ export const AnswerBankEntrySchema = z.object({
 });
 export type AnswerBankEntry = z.infer<typeof AnswerBankEntrySchema>;
 
+export const SalaryFloorSchema = z.object({
+  label: z.string().min(1),
+  /** Case-insensitive substrings matched against the job location. */
+  locationPatterns: z.array(z.string().min(1)).min(1),
+  minLpa: z.number().min(0),
+});
+export type SalaryFloor = z.infer<typeof SalaryFloorSchema>;
+
 export const CandidateProfileSchema = z.object({
   id: z.number().int().positive().default(1),
 
@@ -79,6 +87,11 @@ export const CandidateProfileSchema = z.object({
   skills: z.object({
     technical: z.array(z.string().min(1)).default([]),
     aiTools: z.array(z.string().min(1)).default([]),
+    /**
+     * Skills the candidate confirmed that are not written on the resume. Only these (plus skills on
+     * the resume) may appear on a tailored resume.
+     */
+    confirmedNotOnResume: z.array(z.string().min(1)).default([]),
   }),
 
   experience: z.array(ExperienceEntrySchema).default([]),
@@ -92,8 +105,18 @@ export const CandidateProfileSchema = z.object({
     preferredLocations: z.array(z.string().min(1)).default([]),
     workModes: z.array(z.enum(["remote", "hybrid", "onsite"])).default(["remote", "hybrid"]),
     employmentTypes: z.array(z.string().min(1)).default(["Full-time"]),
+    /** Preferred range, used for scoring. */
     expectedSalaryMinLpa: z.number().min(0).nullable().default(null),
     expectedSalaryMaxLpa: z.number().min(0).nullable().default(null),
+    /**
+     * Hard minimums by job location, checked in order. A job whose DISCLOSED salary is below the floor
+     * for its location is never auto-applied. Undisclosed salary is not a reason to reject.
+     */
+    salaryFloors: z.array(SalaryFloorSchema).default([]),
+    /** Floor for fully remote jobs (checked before location floors). */
+    remoteSalaryFloorLpa: z.number().min(0).nullable().default(null),
+    /** Floor for any location not matched above. */
+    defaultSalaryFloorLpa: z.number().min(0).nullable().default(null),
   }),
 
   /**
@@ -144,6 +167,24 @@ export const SEED_PROFILE: CandidateProfile = CandidateProfileSchema.parse({
     employmentTypes: ["Full-time"],
     expectedSalaryMinLpa: 12,
     expectedSalaryMaxLpa: 18,
+    salaryFloors: [
+      { label: "Surat", locationPatterns: ["surat"], minLpa: 8 },
+      { label: "Rest of Gujarat", locationPatterns: ["gujarat", "ahmedabad", "vadodara", "baroda", "rajkot", "gandhinagar", "gift city", "anand", "bharuch", "vapi", "navsari", "jamnagar", "bhavnagar"], minLpa: 9 },
+    ],
+    remoteSalaryFloorLpa: 7,
+    defaultSalaryFloorLpa: 10,
   },
   sensitive: {},
 });
+
+/** Minimum acceptable salary (LPA) for a job location, or null if none is configured. */
+export function salaryFloorFor(profile: CandidateProfile, location: string | null, workMode?: string): { minLpa: number | null; label: string } {
+  if (workMode === "remote" && profile.preferences.remoteSalaryFloorLpa != null) {
+    return { minLpa: profile.preferences.remoteSalaryFloorLpa, label: "Remote" };
+  }
+  const loc = (location ?? "").toLowerCase();
+  for (const f of profile.preferences.salaryFloors) {
+    if (f.locationPatterns.some((p) => loc.includes(p.toLowerCase()))) return { minLpa: f.minLpa, label: f.label };
+  }
+  return { minLpa: profile.preferences.defaultSalaryFloorLpa, label: "Other locations" };
+}

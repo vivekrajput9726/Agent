@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { JobDiscoveryAgent } from "@/agents/discovery";
 import { mapAshbyJob, ashbySource } from "@/integrations/platforms/ashby";
 import { greenhouseSource } from "@/integrations/platforms/greenhouse";
-import { leverSource, mapLeverPosting, type LeverPosting } from "@/integrations/platforms/lever";
+import { mapLeverPosting, type LeverPosting } from "@/integrations/platforms/lever";
 import { indeedEmailSource, linkedinEmailSource, naukriEmailSource, unwrapRedirect } from "@/integrations/platforms/emailAlerts";
 import { jobFromHtml } from "@/automation/capture";
 import { preFilter } from "@/services/discovery/filters";
